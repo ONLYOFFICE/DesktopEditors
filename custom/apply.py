@@ -154,8 +154,28 @@ def patch_pdf_tools():
     # build_tools deploys desktop-sdk plugins one by one; add ours next to "sendto"
     sendto = ('    base.copy_sdkjs_plugin(git_dir + "/desktop-sdk/ChromiumBasedEditors/plugins", '
               'root_dir + "/editors/sdkjs-plugins", "sendto", True)\n')
-    edit(WORK / "build_tools" / "scripts" / "deploy_desktop.py", sendto,
-         sendto + sendto.replace('"sendto"', '"fortyoffice-pdftools"'))
+    deploy = WORK / "build_tools" / "scripts" / "deploy_desktop.py"
+    if '"fortyoffice-pdftools"' not in deploy.read_text(encoding="utf-8"):
+        edit(deploy, sendto, sendto + sendto.replace('"sendto"', '"fortyoffice-pdftools"'))
+
+
+# 6) Excel Pro Tools: bundled "Pro Tools" plugin (toolbar tab in the spreadsheet editor), see custom/plugins/sheet-tools
+def patch_sheet_tools():
+    import shutil
+    name = "fortyoffice-sheet-tools"
+    dst = WORK / "desktop-sdk" / "ChromiumBasedEditors" / "plugins" / name
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(CUSTOM / "plugins" / "sheet-tools", dst)
+    print(f"  copied plugin: {dst.relative_to(WORK)}")
+    # build_tools deploys desktop-sdk plugins one by one; add ours next to "sendto".
+    # The last True (desktop_local) points the plugin at the bundled plugins.js, so it works offline.
+    sendto = ('    base.copy_sdkjs_plugin(git_dir + "/desktop-sdk/ChromiumBasedEditors/plugins", '
+              'root_dir + "/editors/sdkjs-plugins", "sendto", True)\n')
+    ours = sendto.replace('"sendto", True)', f'"{name}", True, True)')
+    deploy = WORK / "build_tools" / "scripts" / "deploy_desktop.py"
+    if f'"{name}"' not in deploy.read_text(encoding="utf-8"):
+        edit(deploy, sendto, sendto + ours)
 
 
 if __name__ == "__main__":
@@ -165,4 +185,5 @@ if __name__ == "__main__":
     patch_app_icon()
     patch_ui_redesign()
     patch_pdf_tools()
+    patch_sheet_tools()
     print("Done.")
