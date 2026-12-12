@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8" />
+	<title>FortyOffice Pro Tools</title>
+	<script type="text/javascript" src="https://onlyoffice.github.io/sdkjs-plugins/v1/plugins.js"></script>
+	<link rel="stylesheet" href="fonts/almarai.css" />
+	<link rel="stylesheet" href="styles/panel.css" />
+	<script type="text/javascript" src="scripts/i18n.js"></script>
+	<script type="text/javascript" src="scripts/editor-command.js"></script>
+	<script type="text/javascript" src="scripts/formulas.js"></script>
+	<script type="text/javascript" src="vendor/anthropic-sdk.min.js"></script>
+	<script type="text/javascript" src="scripts/claude.js"></script>
+	<script type="text/javascript" src="scripts/panel.js"></script>
+</head>
+<body>
+<div class="fo-app">
+	<header class="fo-head">
+		<div class="fo-brand">
+			<span class="fo-logo" aria-hidden="true">40</span>
+			<div>
+				<div class="fo-brand__name" data-t="appName"></div>
+				<div class="fo-brand__sub" data-t="brand"></div>
+			</div>
+		</div>
+		<div class="fo-sel">
+			<span class="fo-sel__text" id="sel-text">…</span>
+			<button class="fo-icon-btn" id="btn-refresh" data-title="refresh" aria-label="refresh">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+			</button>
+		</div>
+		<label class="fo-check fo-check--head"><input type="checkbox" id="opt-header" checked /> <span data-t="headerRow"></span></label>
+	</header>
+
+	<nav class="fo-tabs" role="tablist">
+		<button class="fo-tab" data-tab="clean" data-t="tabClean"></button>
+		<button class="fo-tab" data-tab="analyze" data-t="tabAnalyze"></button>
+		<button class="fo-tab" data-tab="reports" data-t="tabReports"></button>
+		<button class="fo-tab" data-tab="formulas" data-t="tabFormulas"></button>
+		<button class="fo-tab fo-tab--claude" data-tab="claude" data-t="tabClaude"></button>
+	</nav>
+
+	<main class="fo-body">
+		<!-- ============================ CLEAN -->
+		<section class="fo-page" data-page="clean">
+			<div class="fo-card" id="card-clean">
+				<h3 data-t="cleanTitle"></h3>
+				<p data-t="cleanDesc"></p>
+				<label class="fo-check"><input type="checkbox" id="c-trim" checked /> <span data-t="optTrim"></span></label>
+				<label class="fo-check"><input type="checkbox" id="c-nonprint" checked /> <span data-t="optNonprint"></span></label>
+				<label class="fo-check"><input type="checkbox" id="c-arabic" /> <span data-t="optArabic"></span></label>
+				<label class="fo-check fo-check--sub"><input type="checkbox" id="c-ta" /> <span data-t="optTa"></span></label>
+				<label class="fo-check"><input type="checkbox" id="c-tashkeel" /> <span data-t="optTashkeel"></span></label>
+				<label class="fo-check"><input type="checkbox" id="c-tonumber" /> <span data-t="optToNumber"></span></label>
+				<label class="fo-check"><input type="checkbox" id="c-todate" /> <span data-t="optToDate"></span></label>
+				<div class="fo-row fo-check--sub">
+					<label data-t="dateOrder"></label>
+					<select id="c-dateorder"><option value="dmy" data-t="dmy"></option><option value="mdy" data-t="mdy"></option></select>
+				</div>
+				<label class="fo-check"><input type="checkbox" id="c-filldown" /> <span data-t="optFillDown"></span></label>
+				<div class="fo-row">
+					<label data-t="optDigits"></label>
+					<select id="c-digits"><option value="" data-t="digitsKeep"></option><option value="latin" data-t="digitsLatin"></option><option value="arabic" data-t="digitsArabic"></option></select>
+				</div>
+				<div class="fo-row">
+					<label data-t="optCase"></label>
+					<select id="c-case"><option value="" data-t="caseKeep"></option><option value="upper" data-t="caseUpper"></option><option value="lower" data-t="caseLower"></option><option value="proper" data-t="caseProper"></option><option value="sentence" data-t="caseSentence"></option></select>
+				</div>
+				<button class="fo-btn fo-btn--primary" id="run-clean" data-t="runClean"></button>
+			</div>
+
+			<div class="fo-card" id="card-dupes">
+				<h3 data-t="dupesTitle"></h3>
+				<p data-t="dupesDesc"></p>
+				<div class="fo-chips" id="d-cols" data-columns="multi"></div>
+				<label class="fo-check"><input type="checkbox" id="d-ci" checked /> <span data-t="caseInsensitive"></span></label>
+				<div class="fo-actions">
+					<button class="fo-btn fo-btn--primary" id="run-dupes" data-t="runDupes"></button>
+					<button class="fo-btn" id="run-blanks" data-t="runBlanks"></button>
+				</div>
+			</div>
+
+			<div class="fo-card">
+				<h3 data-t="splitTitle"></h3>
+				<p data-t="splitDesc"></p>
+				<div class="fo-row"><label data-t="column"></label><select id="s-col" data-columns="single"></select></div>
+				<div class="fo-row"><label data-t="delimiter"></label>
+					<select id="s-delim">
+						<option value="auto" data-t="delimAuto"></option><option value="," data-t="delimComma"></option><option value=";" data-t="delimSemicolon"></option>
+						<option value="space" data-t="delimSpace"></option><option value="-" data-t="delimDash"></option><option value="/" data-t="delimSlash"></option><option value="custom" data-t="delimCustom"></option>
+					</select>
+					<input type="text" id="s-custom" class="fo-input fo-input--small" hidden />
+				</div>
+				<button class="fo-btn fo-btn--primary" id="run-split" data-t="runSplit"></button>
+			</div>
+
+			<div class="fo-card">
+				<h3 data-t="mergeTitle"></h3>
+				<p data-t="mergeDesc"></p>
+				<div class="fo-chips" id="m-cols" data-columns="multi"></div>
+				<div class="fo-row"><label data-t="separator"></label><input type="text" id="m-sep" class="fo-input fo-input--small" value=" " /></div>
+				<button class="fo-btn fo-btn--primary" id="run-merge" data-t="runMerge"></button>
+			</div>
+
+			<div class="fo-card">
+				<h3 data-t="extractTitle"></h3>
+				<p data-t="extractDesc"></p>
+				<div class="fo-row"><label data-t="column"></label><select id="e-col" data-columns="single"></select></div>
+				<div class="fo-row"><label data-t="extractWhat"></label>
+					<select id="e-what">
+						<option value="email" data-t="exEmail"></option><option value="phone" data-t="exPhone"></option><option value="url" data-t="exUrl"></option>
+						<option value="number" data-t="exNumber"></option><option value="digits" data-t="exDigits"></option><option value="letters" data-t="exLetters"></option>
+					</select>
+				</div>
+				<button class="fo-btn fo-btn--primary" id="run-extract" data-t="runExtract"></button>
+			</div>
+		</section>
+
+		<!-- ============================ ANALYZE -->
+		<section class="fo-page" data-page="analyze">
+			<div class="fo-card" id="card-stats">
+				<h3 data-t="statsTitle"></h3>
+				<p data-t="statsDesc"></p>
+				<div class="fo-actions">
+					<button class="fo-btn fo-btn--primary" id="run-stats" data-t="runStats"></button>
+					<button class="fo-btn" id="run-stats-sheet" data-t="statsToSheet"></button>
+				</div>
+				<div class="fo-stats" id="stats-out" hidden></div>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="profileTitle"></h3>
+				<p data-t="profileDesc"></p>
+				<button class="fo-btn fo-btn--primary" id="run-profile" data-t="runProfile"></button>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="hlTitle"></h3>
+				<p data-t="hlDesc"></p>
+				<div class="fo-row"><label data-t="hlMode"></label>
+					<select id="h-mode">
+						<option value="duplicates" data-t="hlDuplicates"></option><option value="outliers" data-t="hlOutliers"></option>
+						<option value="top" data-t="hlTop"></option><option value="bottom" data-t="hlBottom"></option><option value="blanks" data-t="hlBlanks"></option>
+						<option value="errors" data-t="hlErrors"></option><option value="textNumbers" data-t="hlTextNumbers"></option>
+					</select>
+					<input type="number" id="h-n" class="fo-input fo-input--tiny" value="10" min="1" hidden />
+				</div>
+				<div class="fo-swatches" id="h-colors">
+					<button class="fo-swatch is-on" data-color="#FDE68A" style="background:#FDE68A"></button>
+					<button class="fo-swatch" data-color="#FECACA" style="background:#FECACA"></button>
+					<button class="fo-swatch" data-color="#BBF7D0" style="background:#BBF7D0"></button>
+					<button class="fo-swatch" data-color="#BFDBFE" style="background:#BFDBFE"></button>
+					<button class="fo-swatch" data-color="#DDD6FE" style="background:#DDD6FE"></button>
+				</div>
+				<div class="fo-actions">
+					<button class="fo-btn fo-btn--primary" id="run-highlight" data-t="runHighlight"></button>
+					<button class="fo-btn" id="run-unhighlight" data-t="clearHighlight"></button>
+				</div>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="corrTitle"></h3>
+				<p data-t="corrDesc"></p>
+				<button class="fo-btn fo-btn--primary" id="run-corr" data-t="runCorr"></button>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="histTitle"></h3>
+				<p data-t="histDesc"></p>
+				<div class="fo-row"><label data-t="column"></label><select id="hi-col" data-columns="numeric"></select></div>
+				<div class="fo-row"><label data-t="bins"></label><input type="number" id="hi-bins" class="fo-input fo-input--tiny" min="2" max="50" /></div>
+				<button class="fo-btn fo-btn--primary" id="run-hist" data-t="runHist"></button>
+			</div>
+		</section>
+
+		<!-- ============================ REPORTS -->
+		<section class="fo-page" data-page="reports">
+			<div class="fo-card fo-card--hero" id="card-dash">
+				<h3 data-t="dashTitle"></h3>
+				<p data-t="dashDesc"></p>
+				<div class="fo-row"><label data-t="catCol"></label><select id="db-cat" data-columns="text"></select></div>
+				<div class="fo-row"><label data-t="valCol"></label><select id="db-val" data-columns="numeric"></select></div>
+				<div class="fo-row"><label data-t="dateCol"></label><select id="db-date" data-columns="optional"></select></div>
+				<div class="fo-row"><label data-t="topN"></label><input type="number" id="db-top" class="fo-input fo-input--tiny" value="10" min="3" max="50" /></div>
+				<button class="fo-btn fo-btn--primary" id="run-dash" data-t="runDash"></button>
+			</div>
+			<div class="fo-card" id="card-pivot">
+				<h3 data-t="pivotTitle"></h3>
+				<p data-t="pivotDesc"></p>
+				<div class="fo-row"><label data-t="groupBy"></label><select id="p-group" data-columns="text"></select></div>
+				<div class="fo-row"><label data-t="agg"></label>
+					<select id="p-agg"><option value="sum" data-t="aggSum"></option><option value="avg" data-t="aggAvg"></option><option value="count" data-t="aggCount"></option><option value="min" data-t="aggMin"></option><option value="max" data-t="aggMax"></option></select>
+				</div>
+				<label class="fo-label" data-t="values"></label>
+				<div class="fo-chips" id="p-vals" data-columns="multi-numeric"></div>
+				<div class="fo-row"><label data-t="chart"></label>
+					<select id="p-chart"><option value="auto" data-t="chartAuto"></option><option value="" data-t="chartNone"></option><option value="bar" data-t="ctBar"></option><option value="horizontalBar" data-t="ctHBar"></option><option value="pie" data-t="ctPie"></option><option value="doughnut" data-t="ctDoughnut"></option><option value="lineNormalMarker" data-t="ctLine"></option></select>
+				</div>
+				<button class="fo-btn fo-btn--primary" id="run-pivot" data-t="runPivot"></button>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="chartTitle"></h3>
+				<p data-t="chartDesc"></p>
+				<div class="fo-row"><label data-t="chartType"></label>
+					<select id="ch-type">
+						<option value="auto" data-t="ctAuto"></option><option value="bar" data-t="ctBar"></option><option value="horizontalBar" data-t="ctHBar"></option>
+						<option value="lineNormalMarker" data-t="ctLine"></option><option value="pie" data-t="ctPie"></option><option value="doughnut" data-t="ctDoughnut"></option>
+						<option value="area" data-t="ctArea"></option><option value="scatter" data-t="ctScatter"></option><option value="barStacked" data-t="ctStacked"></option><option value="comboBarLine" data-t="ctCombo"></option>
+					</select>
+				</div>
+				<button class="fo-btn fo-btn--primary" id="run-chart" data-t="runChart"></button>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="fmtTitle"></h3>
+				<p data-t="fmtDesc"></p>
+				<label class="fo-check"><input type="checkbox" id="f-freeze" checked /> <span data-t="freeze"></span></label>
+				<button class="fo-btn fo-btn--primary" id="run-fmt" data-t="runFmt"></button>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="wbTitle"></h3>
+				<div class="fo-actions">
+					<button class="fo-btn" id="run-index" data-t="runIndex"></button>
+					<button class="fo-btn" id="run-unhide" data-t="runUnhide"></button>
+				</div>
+			</div>
+		</section>
+
+		<!-- ============================ FORMULAS -->
+		<section class="fo-page" data-page="formulas">
+			<div class="fo-card fo-card--hero">
+				<h3 data-t="fbTitle"></h3>
+				<p data-t="fbDesc"></p>
+				<div class="fo-row"><label data-t="template"></label><select id="fb-template"></select></div>
+				<p class="fo-hint" id="fb-help"></p>
+				<div id="fb-fields"></div>
+				<label class="fo-label" data-t="preview"></label>
+				<input type="text" class="fo-input fo-mono" id="fb-preview" dir="ltr" />
+				<div class="fo-row"><label data-t="target"></label><input type="text" class="fo-input fo-input--small fo-mono" id="fb-target" dir="ltr" /></div>
+				<button class="fo-btn fo-btn--primary" id="run-insert" data-t="insert"></button>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="auditTitle"></h3>
+				<p data-t="auditDesc"></p>
+				<div class="fo-actions">
+					<button class="fo-btn fo-btn--primary" id="run-audit" data-t="runAudit"></button>
+					<button class="fo-btn" id="run-audit-fix" data-t="wrapIferror" hidden></button>
+				</div>
+				<ul class="fo-list" id="audit-out"></ul>
+			</div>
+			<div class="fo-card">
+				<h3 data-t="fnTitle"></h3>
+				<p data-t="fnDesc"></p>
+				<ul class="fo-list fo-list--fn" id="fn-list"></ul>
+			</div>
+		</section>
+
+		<!-- ============================ CLAUDE -->
+		<section class="fo-page" data-page="claude">
+			<div class="fo-card fo-card--claude" id="claude-setup" hidden>
+				<h3 data-t="setupTitle"></h3>
+				<p data-t="setupDesc"></p>
+				<label class="fo-label" data-t="apiKey"></label>
+				<input type="password" class="fo-input fo-mono" id="cl-key" dir="ltr" placeholder="sk-ant-…" autocomplete="off" />
+				<label class="fo-label" data-t="model"></label>
+				<select id="cl-model">
+					<option value="claude-opus-5-5" data-t="modelOpus"></option>
+					<option value="claude-sonnet-5-5" data-t="modelSonnet"></option>
+					<option value="claude-haiku-5-5" data-t="modelHaiku"></option>
+				</select>
+				<div class="fo-actions">
+					<button class="fo-btn fo-btn--claude" id="cl-save" data-t="save"></button>
+				</div>
+				<p class="fo-hint"><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener" data-t="getKey"></a></p>
+			</div>
+
+			<div id="claude-main" hidden>
+				<div class="fo-card fo-card--claude">
+					<div class="fo-card__head">
+						<h3 data-t="claudeTitle"></h3>
+						<button class="fo-icon-btn" id="cl-settings" data-title="settings" aria-label="settings">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+						</button>
+					</div>
+					<p data-t="claudeDesc"></p>
+					<div class="fo-chips fo-chips--prompts" id="cl-chips">
+						<button class="fo-chip" data-prompt="formula" data-t="chipFormula"></button>
+						<button class="fo-chip" data-prompt="explain" data-t="chipExplain"></button>
+						<button class="fo-chip" data-prompt="summary" data-t="chipSummary"></button>
+						<button class="fo-chip" data-prompt="ideas" data-t="chipIdeas"></button>
+						<button class="fo-chip" data-prompt="issues" data-t="chipIssues"></button>
+					</div>
+					<textarea class="fo-input fo-textarea" id="cl-ask" rows="3" data-ph="askPlaceholder"></textarea>
+					<button class="fo-btn fo-btn--claude" id="cl-run" data-t="ask"></button>
+					<div class="fo-answer" id="cl-answer" hidden></div>
+				</div>
+
+				<div class="fo-card fo-card--claude" id="card-fill">
+					<h3 data-t="fillTitle"></h3>
+					<p data-t="fillDesc"></p>
+					<label class="fo-label" data-t="fillInstruction"></label>
+					<textarea class="fo-input fo-textarea" id="fl-text" rows="2" data-ph="fillPlaceholder"></textarea>
+					<label class="fo-label" data-t="fillHeader"></label>
+					<input type="text" class="fo-input" id="fl-header" value="Claude" />
+					<div class="fo-actions">
+						<button class="fo-btn fo-btn--claude" id="fl-run" data-t="runFill"></button>
+						<button class="fo-btn" id="fl-cancel" data-t="cancel" hidden></button>
+					</div>
+					<div class="fo-progress" id="fl-progress" hidden><div class="fo-progress__bar"></div></div>
+				</div>
+			</div>
+		</section>
+	</main>
+
+	<footer class="fo-status" id="status" role="status" aria-live="polite"></footer>
+</div>
+</body>
+</html>

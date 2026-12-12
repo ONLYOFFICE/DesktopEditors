@@ -1,0 +1,210 @@
+name: Build macOS app (unsigned)
+
+# Builds ONLYOFFICE Desktop Editors for macOS with ONLYOFFICE build_tools and
+# uploads an unsigned ONLYOFFICE.dmg as a workflow artifact.
+#
+# Which source is built:
+#   * build_tools clones every ONLYOFFICE repo (core, sdkjs, web-apps,
+#     desktop-sdk, desktop-apps, ...) at the "branch" input (default: master).
+#   * Then, for every submodule in this repo's .gitmodules whose URL is NOT an
+#     ONLYOFFICE repo (i.e. your own fork), that folder is replaced with your
+#     fork at the exact commit this repo points to. So to build your changes:
+#       1. fork e.g. ONLYOFFICE/desktop-apps, commit your change there
+#       2. here: git config -f .gitmodules submodule.desktop-apps.url https://github.com/<you>/desktop-apps.git
+#                git submodule sync && cd desktop-apps && git fetch && git checkout <your commit> && cd ..
+#                git commit -am "Use my desktop-apps" && git push
+#       3. run this workflow (Actions tab > Build macOS app > Run workflow)
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Mac type: x86_64 = Intel (also runs on Apple Silicon via Rosetta; GitHub's arm64 runners are often unavailable), arm64 = native Apple Silicon"
+        type: choice
+        options: [arm64, x86_64]
+        default: x86_64
+      runner:
+        description: "Apple Silicon runner image (used when arch = arm64)"
+        type: choice
+        options: [macos-26, macos-15, macos-latest]
+        default: macos-26
+      branch:
+        description: "ONLYOFFICE branch or tag for build_tools and upstream repos (e.g. master or tags/v10.0.1.11)"
+        type: string
+        default: master
+  push:
+    paths:
+      - ".github/workflows/build-macos.yml"
+      - "custom/**"
+      - ".gitmodules"
+      - "core"
+      - "sdkjs"
+      - "web-apps"
+      - "desktop-apps"
+      - "desktop-sdk"
+      - "dictionaries"
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash   # runs with -eo pipefail
+
+jobs:
+  build:
+    # GitHub's macos-15 arm64 pool is often full ("job was not acquired by Runner"), so arm64 uses macos-26
+    # by default; pick another image from the Run workflow form if that one is busy too.
+    runs-on: ${{ (github.event.inputs.arch || 'x86_64') == 'x86_64' && 'macos-15-intel' || (github.event.inputs.runner || 'macos-26') }}
+    timeout-minutes: 360
+    env:
+      ARCH: ${{ github.event.inputs.arch || 'x86_64' }}
+      OO_BRANCH: ${{ github.event.inputs.branch || 'master' }}
+      WORK: ${{ github.workspace }}/oo
+    steps:
+      - name: Checkout this repo (submodule pointers only)
+        uses: actions/checkout@v4
+        with:
+          path: meta
+          submodules: false
+
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf ~/Library/Android /usr/local/share/dotnet /usr/local/lib/node_modules/@angular \
+                      /Library/Developer/CoreSimulator/Profiles/Runtimes ~/.dotnet ~/.ghcup || true
+          df -h /
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # CMake 4 removed old policies that ONLYOFFICE's 3rd-party libs (libheif) still set
+      - name: Install CMake 3.x
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: "3.31.x"
+
+      - name: Install build tools
+        run: |
+          npm install -g grunt-cli
+          brew install pkg-config autoconf automake libtool || true
+          python --version; node --version; cmake --version | head -1; xcodebuild -version
+
+      - name: Install Qt (qmake is used to build the C++ core)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.5.3"
+          host: mac
+          target: desktop
+          arch: clang_64
+          dir: ${{ github.workspace }}
+          cache: true
+          setup-python: false
+
+      - name: Set variables
+        run: |
+          if [ "$ARCH" = "arm64" ]; then echo "PLATFORM=mac_arm64" >> $GITHUB_ENV; echo "SCHEME=ONLYOFFICE-arm" >> $GITHUB_ENV
+          else echo "PLATFORM=mac_64" >> $GITHUB_ENV; echo "SCHEME=ONLYOFFICE-x86_64" >> $GITHUB_ENV; fi
+          echo "QT_ROOT=${{ github.workspace }}/Qt/6.5.3" >> $GITHUB_ENV
+          ls "${{ github.workspace }}/Qt/6.5.3"
+
+      - name: Clone build_tools and all ONLYOFFICE repos
+        run: |
+          mkdir -p "$WORK"
+          git clone --depth 1 --branch "${OO_BRANCH#tags/}" https://github.com/ONLYOFFICE/build_tools.git "$WORK/build_tools"
+          cd "$WORK/build_tools"
+          python configure.py --update 1 --branch "$OO_BRANCH" --module "desktop" \
+            --platform "$PLATFORM" --qt-dir "$QT_ROOT" --git-protocol https
+          python - <<'EOF'
+          import sys; sys.path.append('scripts')
+          import config, base
+          config.parse(); config.parse_defaults()
+          base.update_repositories(base.get_repositories())
+          EOF
+          ls "$WORK"
+
+      - name: Replace repos with your forks (from .gitmodules)
+        working-directory: meta
+        run: |
+          git config -f .gitmodules --get-regexp '^submodule\..*\.path$' | while read key path; do
+            name=${key#submodule.}; name=${name%.path}
+            url=$(git config -f .gitmodules "submodule.$name.url")
+            case "$url" in
+              *github.com/ONLYOFFICE/*|*github.com:ONLYOFFICE/*) echo "= $path: upstream ($url)"; continue;;
+            esac
+            sha=$(git ls-tree HEAD "$path" | awk '{print $3}')
+            echo ">>> $path: using fork $url @ $sha"
+            rm -rf "$WORK/$path"
+            git clone "$url" "$WORK/$path"
+            git -C "$WORK/$path" checkout -f "$sha"
+            git -C "$WORK/$path" submodule update --init --recursive
+          done
+
+      - name: Apply FortyOffice customizations (custom/apply.py)
+        run: |
+          python -m pip install --quiet pillow
+          python meta/custom/apply.py "$WORK"
+
+      - name: Build core, JS editors and deploy (build_tools make.py)
+        run: |
+          cd "$WORK/build_tools"
+          python configure.py --update 0 --module "desktop" --platform "$PLATFORM" \
+            --qt-dir "$QT_ROOT" --clean 0
+          python make.py 2>&1 | tee "$WORK/make.log"
+          ls "$WORK/build_tools/out/$PLATFORM/onlyoffice/desktopeditors"
+          df -h /
+
+      - name: Build ONLYOFFICE.app with Xcode (no Apple signing)
+        run: |
+          cd "$WORK/desktop-apps/macos"
+          mkdir -p Vendor/ONLYOFFICE/license
+          cp -fv ../package/common/license/opensource/LICENSE.html Vendor/ONLYOFFICE/license/LICENSE.html || true
+          xcodebuild -project ONLYOFFICE.xcodeproj -scheme "$SCHEME" -configuration Release \
+            -derivedDataPath "$WORK/dd" build \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+            OTHER_CODE_SIGN_FLAGS="--timestamp=none" \
+            GCC_PREPROCESSOR_DEFINITIONS='$(inherited) USE_ADDON_MODE' \
+            URL_WEBAPPS_HELP=https://download.onlyoffice.com/install/desktop/editors/help/v10.0.0/apps \
+            > "$WORK/xcode.log" 2>&1 || { grep -E "error:" "$WORK/xcode.log" | tail -50; tail -80 "$WORK/xcode.log"; exit 1; }
+          tail -5 "$WORK/xcode.log"
+
+      - name: Ad-hoc sign and make DMG
+        run: |
+          APP=$(find "$WORK/dd/Build/Products/Release" -maxdepth 1 -name "*.app" | head -1)
+          echo "App: $APP"
+          mkdir -p "$WORK/dmg"
+          cp -R "$APP" "$WORK/dmg/FortyOffice.app"
+          APP="$WORK/dmg/FortyOffice.app"
+          # ad-hoc signature without hardened runtime, so frameworks load without an Apple team id
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --verbose=2 "$APP" || true
+          ln -s /Applications "$WORK/dmg/Applications"
+          SHORT=$(git -C meta rev-parse --short HEAD)
+          DMG="FortyOffice-${ARCH}-${SHORT}.dmg"
+          hdiutil create -volname "FortyOffice" -srcfolder "$WORK/dmg" -ov -format UDZO "$DMG"
+          echo "DMG=$DMG" >> $GITHUB_ENV
+          ls -lh "$DMG"
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: FortyOffice-macOS-${{ env.ARCH }}
+          path: ${{ env.DMG }}
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-${{ env.ARCH }}
+          path: |
+            ${{ env.WORK }}/make.log
+            ${{ env.WORK }}/xcode.log
+          if-no-files-found: ignore
