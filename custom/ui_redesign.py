@@ -87,7 +87,7 @@ def patch_start_page(work, edit):
     # loaded last, so it overrides the stock theme colors
     edit(src / "app.jsx",
          'import "./styles/layout.css";\n',
-         'import "./styles/layout.css";\nimport "./styles/fortyoffice.css";\n')
+         'import "./styles/layout.css";\nimport "./styles/fortyoffice.css";\nimport "./styles/fortyoffice-font.css";\n')
 
     home = src / "routes" / "home" / "index.jsx"
     edit(home,
@@ -101,7 +101,82 @@ def patch_start_page(work, edit):
          '      <div class="cnt-title">')
 
 
+# 4) Google's Almarai as the UI font everywhere (bundled, works offline).
+#    Embedded as woff2 data URIs: the editors' CSS and the single-file start page
+#    then need no extra files in the app bundle. License: custom/ui/fonts/Almarai-OFL.txt
+FONT_STACK = '"Almarai", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Geeza Pro", "Segoe UI", sans-serif'
+FONT_MARK = "Almarai UI font (custom/ui_redesign.py)"
+
+
+def _font_faces():
+    import base64
+    css = [f"/* {FONT_MARK} */"]
+    for weight, name in ((300, "Light"), (400, "Regular"), (700, "Bold"), (800, "ExtraBold")):
+        data = base64.b64encode((UI / "fonts" / f"Almarai-{name}.woff2").read_bytes()).decode()
+        css.append('@font-face { font-family: "Almarai"; font-style: normal; font-display: swap; '
+                   f'font-weight: {weight}; src: url("data:font/woff2;base64,{data}") format("woff2"); }}')
+    return "\n".join(css) + "\n"
+
+
+def patch_ui_font(work):
+    # editors: every theme, and over the Arabic/Urdu system-font override in web-apps
+    rule = (f"body, .rtl-font.rtl-font[applang] {{ --font-family-base-custom: {FONT_STACK}; }}\n")
+    less = work / "web-apps" / "apps" / "common" / "main" / "resources" / "less" / "colors-table.less"
+    text = less.read_text(encoding="utf-8")
+    if FONT_MARK in text:
+        print("  already applied: colors-table.less (font)")
+    else:
+        less.write_text(text.rstrip("\n") + "\n\n" + _font_faces() + rule, encoding="utf-8")
+        print("  font: Almarai embedded in web-apps colors-table.less")
+    # start page
+    css = work / "desktop-apps" / "common" / "loginpage" / "src" / "styles" / "fortyoffice-font.css"
+    css.write_text(_font_faces() + f"body {{ --font-family-base-custom: {FONT_STACK}; }}\n", encoding="utf-8")
+    print("  font: Almarai embedded in start page")
+
+
+# 5) Native window (tabs, title): register Almarai in-process at launch and use it
+NATIVE_FONT_CODE = r'''
+#pragma mark - Almarai UI font (fortycloud)
+
+#import <CoreText/CoreText.h>
+
+static NSString * const kFCAlmaraiFonts[] = { @"%REGULAR%", @"%BOLD%" };
+
+__attribute__((constructor)) static void FCRegisterAlmaraiFonts(void) {
+    @autoreleasepool {
+        for (NSUInteger i = 0; i < sizeof(kFCAlmaraiFonts) / sizeof(kFCAlmaraiFonts[0]); ++i) {
+            NSData * data = [[NSData alloc] initWithBase64EncodedString:kFCAlmaraiFonts[i] options:0];
+            if (!data) continue;
+            CGDataProviderRef provider = CGDataProviderCreateWithCFData((__bridge CFDataRef)data);
+            CGFontRef font = CGFontCreateWithDataProvider(provider);
+            if (font) {
+                CTFontManagerRegisterGraphicsFont(font, NULL);
+                CGFontRelease(font);
+            }
+            CGDataProviderRelease(provider);
+        }
+    }
+}
+'''
+
+
+def patch_native_font(work, edit):
+    import base64
+    mac = work / "desktop-apps" / "macos" / "ONLYOFFICE"
+    b64 = lambda n: base64.b64encode((UI / "fonts" / f"Almarai-{n}.ttf").read_bytes()).decode()
+    code = NATIVE_FONT_CODE.replace("%REGULAR%", b64("Regular")).replace("%BOLD%", b64("Bold"))
+    edit(mac / "AppDelegate.mm", "@implementation AppDelegate\n", code + "\n@implementation AppDelegate\n")
+    edit(mac / "Code" / "Controls" / "ASCTabs" / "ASCTabViewCell.m",
+         "[NSFont systemFontOfSize:11]",
+         "([NSFont fontWithName:@\"Almarai\" size:12] ?: [NSFont systemFontOfSize:11])", count=2)
+    edit(mac / "Code" / "Controllers" / "EditorWindow" / "ASCEditorWindowController.mm",
+         "[NSFont systemFontOfSize:13.0 weight:NSFontWeightRegular]",
+         "([NSFont fontWithName:@\"Almarai\" size:13.0] ?: [NSFont systemFontOfSize:13.0 weight:NSFontWeightRegular])")
+
+
 def apply(work, edit):
     patch_editor_themes(work)
     patch_native_themes(work)
     patch_start_page(work, edit)
+    patch_ui_font(work)
+    patch_native_font(work, edit)

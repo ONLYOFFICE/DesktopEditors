@@ -33,7 +33,7 @@
   --text-link: #4338CA;
   --icon-normal: #2A2D36;
   --border-radius-list-files-item: 10px;
-  --font-family-base: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Geeza Pro", "Segoe UI", sans-serif;
+  --font-family-base: "Almarai", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Geeza Pro", "Segoe UI", sans-serif;
 }
 
 :root .theme-night {
@@ -67,7 +67,7 @@
   --text-link: #A5B4FC;
   --icon-normal: #E6E7EC;
   --border-radius-list-files-item: 10px;
-  --font-family-base: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Geeza Pro", "Segoe UI", sans-serif;
+  --font-family-base: "Almarai", -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Geeza Pro", "Segoe UI", sans-serif;
 }
 
 /* sidebar: selected item as a soft accent pill */
