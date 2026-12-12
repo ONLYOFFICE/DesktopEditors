@@ -19,10 +19,10 @@ on:
   workflow_dispatch:
     inputs:
       arch:
-        description: "Mac type: arm64 = Apple Silicon (M1/M2/M3/M4), x86_64 = Intel"
+        description: "Mac type: x86_64 = Intel (also runs on Apple Silicon via Rosetta; GitHub's arm64 runners are often unavailable), arm64 = native Apple Silicon"
         type: choice
         options: [arm64, x86_64]
-        default: arm64
+        default: x86_64
       runner:
         description: "Apple Silicon runner image (used when arch = arm64)"
         type: choice
@@ -56,10 +56,10 @@ jobs:
   build:
     # GitHub's macos-15 arm64 pool is often full ("job was not acquired by Runner"), so arm64 uses macos-26
     # by default; pick another image from the Run workflow form if that one is busy too.
-    runs-on: ${{ (github.event.inputs.arch || 'arm64') == 'x86_64' && 'macos-15-intel' || (github.event.inputs.runner || 'macos-26') }}
+    runs-on: ${{ (github.event.inputs.arch || 'x86_64') == 'x86_64' && 'macos-15-intel' || (github.event.inputs.runner || 'macos-26') }}
     timeout-minutes: 360
     env:
-      ARCH: ${{ github.event.inputs.arch || 'arm64' }}
+      ARCH: ${{ github.event.inputs.arch || 'x86_64' }}
       OO_BRANCH: ${{ github.event.inputs.branch || 'master' }}
       WORK: ${{ github.workspace }}/oo
     steps:
