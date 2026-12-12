@@ -1,0 +1,32 @@
+{
+	"name": "Pro Tools",
+	"nameLocale": {
+		"ar": "أدوات احترافية",
+		"ar-SA": "أدوات احترافية",
+		"ar-EG": "أدوات احترافية"
+	},
+	"guid": "asc.{89D28D57-239B-4E9A-8C08-8CC20321FD55}",
+	"version": "1.0.0",
+	"minVersion": "8.2.0",
+	"offered": "FortyOffice",
+	"variations": [
+		{
+			"description": "FortyOffice Pro Tools for spreadsheets: data cleanup, analysis, one-click dashboards, smart formulas and Claude.",
+			"descriptionLocale": {
+				"ar": "أدوات FortyOffice الاحترافية للجداول: تنظيف البيانات، التحليل، لوحات المؤشرات بضغطة، معادلات ذكية وClaude."
+			},
+			"url": "index.html",
+			"icons": "resources/%theme-type%(light|dark)/icon%scale%(default).%extension%(png)",
+			"isViewer": false,
+			"EditorsSupport": ["cell"],
+			"type": "background",
+			"autostart": true,
+			"initDataType": "none",
+			"buttons": [],
+			"events": ["onToolbarMenuClick", "onContextMenuShow", "onContextMenuClick"],
+			"store": {
+				"categories": ["work", "specAbilities"]
+			}
+		}
+	]
+}

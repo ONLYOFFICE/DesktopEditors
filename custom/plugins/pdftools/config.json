@@ -1,0 +1,35 @@
+{
+	"name": "PDF Tools",
+	"nameLocale": {
+		"ar": "أدوات PDF",
+		"ar-SA": "أدوات PDF",
+		"ar-EG": "أدوات PDF"
+	},
+	"offered": "FortyOffice",
+	"guid": "asc.{6F0C4F1A-3B7E-4E2D-9C1A-40F0FFCE0DF1}",
+	"version": "1.0.0",
+	"minVersion": "9.0.0",
+
+	"variations": [
+		{
+			"description": "Professional PDF tools: organize, merge and split pages, watermarks, page numbers, smart redaction, OCR and more.",
+			"descriptionLocale": {
+				"ar": "أدوات PDF احترافية: تنظيم ودمج وتقسيم الصفحات، علامات مائية، ترقيم، تنقيح ذكي، OCR والمزيد.",
+				"ar-SA": "أدوات PDF احترافية: تنظيم ودمج وتقسيم الصفحات، علامات مائية، ترقيم، تنقيح ذكي، OCR والمزيد."
+			},
+			"url": "index.html",
+			"icons": "resources/%theme-type%(light|dark)/tools%scale%(*).%extension%(svg)",
+			"isViewer": true,
+			"isDisplayedInViewer": false,
+			"EditorsSupport": ["pdf"],
+			"type": "background",
+			"isVisual": false,
+			"isModal": false,
+			"isInsideMode": false,
+			"initDataType": "none",
+			"initData": "",
+			"buttons": [],
+			"events": ["onToolbarMenuClick"]
+		}
+	]
+}
