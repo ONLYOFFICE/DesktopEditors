@@ -14,5 +14,6 @@ Instead of forking each of them, our changes are applied on top of the upstream 
 | New look (phase 4): FortyOffice palette, rounder controls and system font for the default light (White) and dark (Night) themes in every editor | `custom/ui/web-apps/*.less`, appended to web-apps colors tables |
 | Same palette for the native window tabs and menus | macOS `Resources/styles/theme-white.json`, `theme-night.json` |
 | Start page: "Ask Claude" box on top, compact new-file cards, FortyOffice colors | `custom/ui/loginpage/*`, copied into desktop-apps/common/loginpage |
+| PDF Tools tab in the PDF editor: organize pages (rotate, delete, insert blank, reorder, reverse, duplicate), merge PDFs and images, split / extract to PDF or ZIP, text and image watermarks, headers, footers, page numbers and Bates numbering, smart redaction (emails, phones, national IDs, cards, IBAN, own words, regex), highlight all, OCR (Arabic + English, searchable layer or editable text), extract text, annotation list / CSV export / delete, clean up. English and Arabic UI | `custom/plugins/pdftools` (a bundled background plugin), copied into desktop-sdk plugins and added to build_tools `deploy_desktop.py` |
 
 Each edit checks that the upstream code it changes still looks as expected and fails the build otherwise.
