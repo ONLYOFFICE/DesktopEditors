@@ -30,6 +30,7 @@ on:
   push:
     paths:
       - ".github/workflows/build-macos.yml"
+      - "custom/**"
       - ".gitmodules"
       - "core"
       - "sdkjs"
@@ -132,6 +133,11 @@ jobs:
             git -C "$WORK/$path" submodule update --init --recursive
           done
 
+      - name: Apply FortyOffice customizations (custom/apply.py)
+        run: |
+          python -m pip install --quiet pillow
+          python meta/custom/apply.py "$WORK"
+
       - name: Build core, JS editors and deploy (build_tools make.py)
         run: |
           cd "$WORK/build_tools"
@@ -160,22 +166,22 @@ jobs:
           APP=$(find "$WORK/dd/Build/Products/Release" -maxdepth 1 -name "*.app" | head -1)
           echo "App: $APP"
           mkdir -p "$WORK/dmg"
-          cp -R "$APP" "$WORK/dmg/"
-          APP="$WORK/dmg/$(basename "$APP")"
+          cp -R "$APP" "$WORK/dmg/FortyOffice.app"
+          APP="$WORK/dmg/FortyOffice.app"
           # ad-hoc signature without hardened runtime, so frameworks load without an Apple team id
           codesign --force --deep --sign - "$APP"
           codesign --verify --deep --verbose=2 "$APP" || true
           ln -s /Applications "$WORK/dmg/Applications"
           SHORT=$(git -C meta rev-parse --short HEAD)
-          DMG="ONLYOFFICE-${ARCH}-${SHORT}.dmg"
-          hdiutil create -volname "ONLYOFFICE" -srcfolder "$WORK/dmg" -ov -format UDZO "$DMG"
+          DMG="FortyOffice-${ARCH}-${SHORT}.dmg"
+          hdiutil create -volname "FortyOffice" -srcfolder "$WORK/dmg" -ov -format UDZO "$DMG"
           echo "DMG=$DMG" >> $GITHUB_ENV
           ls -lh "$DMG"
 
       - name: Upload DMG
         uses: actions/upload-artifact@v4
         with:
-          name: ONLYOFFICE-macOS-${{ env.ARCH }}
+          name: FortyOffice-macOS-${{ env.ARCH }}
           path: ${{ env.DMG }}
           retention-days: 14
           compression-level: 0
