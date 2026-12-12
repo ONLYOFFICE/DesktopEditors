@@ -1,0 +1,106 @@
+/* FortyOffice look for the start page. Loaded after layout.css, so it wins over
+   the stock "White"/"Night" palettes (which are the default light/dark themes). */
+:root {
+  --fo-ai: #7C3AED;
+  --fo-ai-text: #5B21B6;
+  --fo-ai-soft: #F1EBFF;
+  --fo-ai-border: #DDD3FB;
+  --fo-ai-surface: #FBFBFF;
+  --fo-ai-glow: rgba(67, 56, 202, 0.08);
+}
+
+:root .theme-white {
+  --background-normal: #E9EBF0;
+  --background-normal-element: #F3F4F7;
+  --background-normal-element-light: #F6F7F9;
+  --background-tabbar: #E9EBF0;
+  --background-primary-button: #4338CA;
+  --background-action-panel: #FFFFFF;
+  --highlight-button-hover: #EEF0F4;
+  --highlight-button-pressed: #E6E8FB;
+  --highlight-primary-button-hover: #3730A3;
+  --highlight-primary-button-pressed: #312E81;
+  --highlight-text-select: #4338CA;
+  --highlight-sidebar-item-pressed: #E6E8FB;
+  --highlight-toolbar-tab-underline-document: #4338CA;
+  --border-divider: #E3E5EA;
+  --border-regular-control: #E3E5EA;
+  --border-control-focus: #4338CA;
+  --text-normal: #1B1D24;
+  --text-normal-pressed: #1B1D24;
+  --text-secondary: #5B6070;
+  --text-tertiary: #6B7080;
+  --text-link: #4338CA;
+  --icon-normal: #2A2D36;
+  --border-radius-list-files-item: 10px;
+  --font-family-base: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Geeza Pro", "Segoe UI", sans-serif;
+}
+
+:root .theme-night {
+  --fo-ai: #8B5CF6;
+  --fo-ai-text: #C4B5FD;
+  --fo-ai-soft: #2E2550;
+  --fo-ai-border: #3B3270;
+  --fo-ai-surface: #1E1D2A;
+  --fo-ai-glow: rgba(0, 0, 0, 0.25);
+  --background-normal: #121318;
+  --background-normal-element: #262831;
+  --background-normal-element-light: #1F2028;
+  --background-tabbar: #121318;
+  --background-primary-button: #6366F1;
+  --background-action-panel: #1C1D24;
+  --highlight-button-hover: #262831;
+  --highlight-button-pressed: #2B2D52;
+  --highlight-primary-button-hover: #4F46E5;
+  --highlight-primary-button-pressed: #4338CA;
+  --highlight-text-select: #A5B4FC;
+  --highlight-sidebar-item-pressed: #2B2D52;
+  --highlight-toolbar-tab-underline-document: #A5B4FC;
+  --border-tabbar: #121318;
+  --border-divider: #2A2C35;
+  --border-regular-control: #3A3C47;
+  --border-control-focus: #A5B4FC;
+  --text-normal: #E6E7EC;
+  --text-normal-pressed: #E6E7EC;
+  --text-secondary: #9A9DAA;
+  --text-tertiary: #8A8D9A;
+  --text-link: #A5B4FC;
+  --icon-normal: #E6E7EC;
+  --border-radius-list-files-item: 10px;
+  --font-family-base: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Geeza Pro", "Segoe UI", sans-serif;
+}
+
+/* sidebar: selected item as a soft accent pill */
+.theme-white .tool-menu > .menu-item a.selected,
+.theme-night .tool-menu > .menu-item a.selected {
+  background: var(--highlight-sidebar-item-pressed);
+  color: var(--text-link);
+  box-shadow: none;
+}
+
+/* "new file" tiles: compact cards instead of big squares */
+.theme-white .doc-type-grid,
+.theme-night .doc-type-grid { max-width: 712px; gap: 12px; }
+.theme-white .doc-type-item,
+.theme-night .doc-type-item {
+  aspect-ratio: auto;
+  max-width: none;
+  height: 72px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--border-divider);
+  background: var(--background-action-panel);
+}
+.theme-white .doc-type-item .format-label,
+.theme-night .doc-type-item .format-label { display: none; }
+.theme-white .doc-type-item .icon,
+.theme-night .doc-type-item .icon { width: 40px; filter: none; }
+.theme-white .doc-type-item .title,
+.theme-night .doc-type-item .title { font-weight: 600; font-size: 14px; }
+
+.theme-white .cnt-title,
+.theme-night .cnt-title { height: 56px; }
+.theme-white .cnt-title > h1,
+.theme-night .cnt-title > h1 { font-size: 15px; font-weight: 600; color: var(--text-secondary); }

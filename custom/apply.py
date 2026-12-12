@@ -137,9 +137,16 @@ def patch_app_icon():
         print(f"  icon: {png.name} {size[0]}x{size[1]}")
 
 
+# 4) UI redesign (phase 4): see custom/ui_redesign.py
+def patch_ui_redesign():
+    import ui_redesign
+    ui_redesign.apply(WORK, edit)
+
+
 if __name__ == "__main__":
     print(f"Applying customizations in {WORK}")
     patch_info_plists()
     patch_app_delegate()
     patch_app_icon()
+    patch_ui_redesign()
     print("Done.")
