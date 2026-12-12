@@ -11,5 +11,9 @@ Instead of forking each of them, our changes are applied on top of the upstream 
 | First launch asks once to become the default app for all office files | AppDelegate.mm |
 | ONLYOFFICE auto-update switched off (it would replace FortyOffice with the official app) | Info.plist |
 | App icon from `custom/branding/icon-1024.png` | AppIcon.appiconset |
+| New look (phase 4): FortyOffice palette, rounder controls and system font for the default light (White) and dark (Night) themes in every editor | `custom/ui/web-apps/*.less`, appended to web-apps colors tables |
+| Same palette for the native window tabs and menus | macOS `Resources/styles/theme-white.json`, `theme-night.json` |
+| Google's Almarai as the UI font (editors, start page, window tabs), bundled so it works offline; license in `custom/ui/fonts/Almarai-OFL.txt` | web-apps `colors-table.less`, start page CSS, `AppDelegate.mm` + tab/title fonts |
+| Start page: "Ask Claude" box on top, compact new-file cards, FortyOffice colors | `custom/ui/loginpage/*`, copied into desktop-apps/common/loginpage |
 
 Each edit checks that the upstream code it changes still looks as expected and fails the build otherwise.
