@@ -77,11 +77,17 @@ jobs:
         with:
           node-version: "20"
 
+      # CMake 4 removed old policies that ONLYOFFICE's 3rd-party libs (libheif) still set
+      - name: Install CMake 3.x
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: "3.31.x"
+
       - name: Install build tools
         run: |
           npm install -g grunt-cli
-          brew install cmake pkg-config autoconf automake libtool || true
-          python --version; node --version; xcodebuild -version
+          brew install pkg-config autoconf automake libtool || true
+          python --version; node --version; cmake --version | head -1; xcodebuild -version
 
       - name: Install Qt (qmake is used to build the C++ core)
         uses: jurplel/install-qt-action@v4

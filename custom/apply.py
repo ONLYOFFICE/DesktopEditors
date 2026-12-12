@@ -143,6 +143,22 @@ def patch_ui_redesign():
     ui_redesign.apply(WORK, edit)
 
 
+# 5) PDF tools: bundled "PDF Tools" plugin (toolbar tab in the PDF editor), see custom/plugins/pdftools
+def patch_pdf_tools():
+    import shutil
+    dst = WORK / "desktop-sdk" / "ChromiumBasedEditors" / "plugins" / "fortyoffice-pdftools"
+    if dst.exists():
+        shutil.rmtree(dst)
+    shutil.copytree(CUSTOM / "plugins" / "pdftools", dst)
+    print(f"  copied plugin: {dst.relative_to(WORK)}")
+    # build_tools deploys desktop-sdk plugins one by one; add ours next to "sendto"
+    sendto = ('    base.copy_sdkjs_plugin(git_dir + "/desktop-sdk/ChromiumBasedEditors/plugins", '
+              'root_dir + "/editors/sdkjs-plugins", "sendto", True)\n')
+    deploy = WORK / "build_tools" / "scripts" / "deploy_desktop.py"
+    if '"fortyoffice-pdftools"' not in deploy.read_text(encoding="utf-8"):
+        edit(deploy, sendto, sendto + sendto.replace('"sendto"', '"fortyoffice-pdftools"'))
+
+
 # 6) Excel Pro Tools: bundled "Pro Tools" plugin (toolbar tab in the spreadsheet editor), see custom/plugins/sheet-tools
 def patch_sheet_tools():
     import shutil
@@ -157,7 +173,9 @@ def patch_sheet_tools():
     sendto = ('    base.copy_sdkjs_plugin(git_dir + "/desktop-sdk/ChromiumBasedEditors/plugins", '
               'root_dir + "/editors/sdkjs-plugins", "sendto", True)\n')
     ours = sendto.replace('"sendto", True)', f'"{name}", True, True)')
-    edit(WORK / "build_tools" / "scripts" / "deploy_desktop.py", sendto, sendto + ours)
+    deploy = WORK / "build_tools" / "scripts" / "deploy_desktop.py"
+    if f'"{name}"' not in deploy.read_text(encoding="utf-8"):
+        edit(deploy, sendto, sendto + ours)
 
 
 if __name__ == "__main__":
@@ -166,5 +184,6 @@ if __name__ == "__main__":
     patch_app_delegate()
     patch_app_icon()
     patch_ui_redesign()
+    patch_pdf_tools()
     patch_sheet_tools()
     print("Done.")
